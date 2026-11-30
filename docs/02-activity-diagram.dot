@@ -1,0 +1,5 @@
+digraph act { rankdir=TB; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"]; node [shape=box, style="rounded,filled", fillcolor="white", color="#46178F"];
+  subgraph cluster_u { label="Student"; style=filled; fillcolor="#F4F4F4"; a1 [label="Open exam, enter code"]; a2 [label="Answer, flag, autosave"]; a3 [label="Submit or time runs out"]; a4 [label="See result, ask regrade"]; }
+  subgraph cluster_s { label="System"; style=filled; fillcolor="#E6D9F7"; b1 [label="E1, E2: window, enrolment, attempts"]; b2 [label="E3, E5: server deadline, shuffled order"]; b3 [label="E4, E7-E10: auto-mark, essays wait"]; b4 [label="E14, E15, E18: review, regrade, certificate"]; }
+  a1 -> b1 -> a2 -> b2 -> a3 -> b3 -> a4 -> b4;
+}

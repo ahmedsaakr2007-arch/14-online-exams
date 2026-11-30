@@ -1,0 +1,175 @@
+"""Course catalogue and question content used by the demo seed (all hand-written, no external data)."""
+
+from __future__ import annotations
+
+# code, title, color, tags
+COURSES = [
+    ("MATH101", "Calculus I", "#F98012", ["limits", "derivatives", "integrals"]),
+    ("CS101", "Programming Basics", "#46178F", ["python", "logic", "data types"]),
+    ("PHY110", "General Physics", "#1368CE", ["motion", "energy", "waves"]),
+    ("CHEM101", "Chemistry Foundations", "#26890C", ["atoms", "bonds", "reactions"]),
+    ("BIO101", "Cell Biology", "#E72429", ["cells", "genetics", "evolution"]),
+    ("HIS120", "World History", "#D89E00", ["ancient", "medieval", "modern"]),
+    ("ENG101", "Academic English", "#8E5BD6", ["grammar", "vocabulary", "writing"]),
+    ("ECO101", "Principles of Economics", "#0F8B8D", ["demand", "supply", "money"]),
+    ("CS240", "Database Systems", "#C2410C", ["sql", "design", "transactions"]),
+    ("STAT201", "Statistics", "#7C3AED", ["probability", "averages", "tests"]),
+]
+
+# per course: tag -> list of (question, correct, [wrong, wrong, wrong], difficulty, explanation)
+MCQ: dict[str, list[tuple[str, str, str, list[str], str, str]]] = {
+    "MATH101": [
+        ("limits", "What is the limit of (x^2 - 1)/(x - 1) as x approaches 1?", "2", ["0", "1", "It does not exist"], "easy", "Factor the top: (x-1)(x+1)/(x-1) = x+1, which tends to 2."),
+        ("derivatives", "What is the derivative of sin(x)?", "cos(x)", ["-cos(x)", "-sin(x)", "tan(x)"], "easy", "d/dx sin x = cos x."),
+        ("derivatives", "What is the derivative of x^3?", "3x^2", ["x^2", "3x", "x^3/3"], "easy", "Power rule: bring the exponent down and subtract 1."),
+        ("derivatives", "The derivative of e^(2x) is:", "2e^(2x)", ["e^(2x)", "2e^x", "e^(2x)/2"], "medium", "Chain rule multiplies by the inner derivative 2."),
+        ("integrals", "What is the integral of 1/x dx (x > 0)?", "ln(x) + C", ["x^2/2 + C", "1/x^2 + C", "e^x + C"], "medium", "The antiderivative of 1/x is the natural logarithm."),
+        ("integrals", "What is the integral of 2x dx from 0 to 3?", "9", ["6", "3", "18"], "medium", "x^2 evaluated from 0 to 3 is 9."),
+        ("limits", "A function is continuous at a point when:", "the limit equals the function value", ["the function is positive", "the derivative is zero", "the graph is a line"], "medium", "Continuity needs the limit and the value to agree."),
+        ("derivatives", "The derivative of a product f(x)g(x) is:", "f'g + fg'", ["f'g'", "f'g - fg'", "fg"], "hard", "The product rule."),
+        ("limits", "The limit of sin(x)/x as x approaches 0 is:", "1", ["0", "infinity", "-1"], "hard", "A standard limit."),
+    ],
+    "CS101": [
+        ("python", "Which keyword defines a function in Python?", "def", ["func", "function", "lambda only"], "easy", "Functions start with def."),
+        ("python", "What does len([4, 5, 6]) return?", "3", ["2", "4", "6"], "easy", "It counts the items."),
+        ("data types", "Which type is the value 3.14 in Python?", "float", ["int", "str", "decimal"], "easy", "Numbers with a point are floats."),
+        ("data types", "What is the result of 7 // 2 in Python?", "3", ["3.5", "4", "2"], "medium", "// is floor division."),
+        ("logic", "What is the value of True and False?", "False", ["True", "None", "Error"], "easy", "and needs both sides True."),
+        ("python", "Which structure stores key-value pairs?", "dict", ["list", "tuple", "set"], "easy", "A dict maps keys to values."),
+        ("logic", "How many times does for i in range(5) run?", "5", ["4", "6", "0"], "medium", "range(5) gives 0 to 4."),
+        ("python", "What does 'abc'[::-1] give?", "cba", ["abc", "bca", "Error"], "hard", "A step of -1 reverses the string."),
+        ("logic", "Which loop is best when the number of runs is not known in advance?", "while", ["for over range", "if", "def"], "medium", "while repeats until a condition changes."),
+    ],
+    "PHY110": [
+        ("motion", "What is the SI unit of force?", "Newton", ["Joule", "Watt", "Pascal"], "easy", "Force is measured in newtons."),
+        ("motion", "A car goes 120 km in 2 hours. Its average speed is:", "60 km/h", ["240 km/h", "30 km/h", "120 km/h"], "easy", "Speed = distance / time."),
+        ("energy", "Kinetic energy depends on:", "mass and speed squared", ["mass only", "height only", "speed only"], "medium", "KE = 1/2 m v^2."),
+        ("energy", "Which law says energy cannot be created or destroyed?", "Conservation of energy", ["Ohm's law", "Hooke's law", "Boyle's law"], "easy", "The first law of thermodynamics."),
+        ("waves", "Sound cannot travel through:", "a vacuum", ["water", "steel", "air"], "easy", "Sound needs a medium."),
+        ("waves", "If frequency doubles and speed stays the same, wavelength:", "halves", ["doubles", "stays the same", "quadruples"], "medium", "v = f x wavelength."),
+        ("motion", "Newton's second law is:", "F = ma", ["E = mc^2", "V = IR", "P = mv^2"], "easy", "Force equals mass times acceleration."),
+        ("energy", "Power is:", "work done per second", ["force times mass", "energy times time", "speed per second"], "medium", "P = W / t."),
+        ("waves", "Light travels fastest in:", "a vacuum", ["glass", "water", "air"], "hard", "About 3 x 10^8 m/s in a vacuum."),
+    ],
+    "CHEM101": [
+        ("atoms", "How many protons does carbon have?", "6", ["12", "8", "4"], "easy", "Atomic number 6."),
+        ("atoms", "Which particle has a negative charge?", "Electron", ["Proton", "Neutron", "Nucleus"], "easy", "Electrons carry negative charge."),
+        ("bonds", "Table salt (NaCl) is held by a(n):", "ionic bond", ["covalent bond", "metallic bond", "hydrogen bond"], "medium", "Sodium gives an electron to chlorine."),
+        ("bonds", "Water is H2O. How many hydrogen atoms are in one molecule?", "2", ["1", "3", "4"], "easy", "The 2 in H2O."),
+        ("reactions", "A pH below 7 means the solution is:", "acidic", ["basic", "neutral", "salty"], "easy", "Acids have pH under 7."),
+        ("reactions", "In a balanced equation the number of atoms of each element is:", "equal on both sides", ["higher on the left", "higher on the right", "ignored"], "medium", "Mass is conserved."),
+        ("atoms", "The noble gases are in group:", "18", ["1", "7", "14"], "medium", "Group 18 has full outer shells."),
+        ("reactions", "A catalyst:", "speeds up a reaction without being used up", ["is a product", "slows a reaction", "adds heat"], "medium", "It lowers the activation energy."),
+        ("bonds", "A covalent bond is formed by:", "sharing electrons", ["losing electrons", "gaining protons", "sharing neutrons"], "hard", "Atoms share electron pairs."),
+    ],
+    "BIO101": [
+        ("cells", "Which organelle makes most of the cell's energy?", "Mitochondrion", ["Nucleus", "Ribosome", "Golgi body"], "easy", "ATP is produced in mitochondria."),
+        ("cells", "Plant cells have a wall made of:", "cellulose", ["chitin", "protein", "starch"], "easy", "Cellulose gives the wall strength."),
+        ("genetics", "DNA stands for:", "deoxyribonucleic acid", ["dinucleic acid", "deoxyribose amino acid", "double nucleic acid"], "easy", "The molecule that carries genes."),
+        ("genetics", "A human body cell normally holds how many chromosomes?", "46", ["23", "44", "48"], "medium", "23 pairs."),
+        ("evolution", "Natural selection was described by:", "Charles Darwin", ["Gregor Mendel", "Louis Pasteur", "Carl Linnaeus"], "easy", "In On the Origin of Species."),
+        ("cells", "Which structure controls what enters and leaves the cell?", "Cell membrane", ["Cytoplasm", "Vacuole", "Chromosome"], "medium", "It is selectively permeable."),
+        ("genetics", "Which base pairs with adenine in DNA?", "Thymine", ["Cytosine", "Guanine", "Uracil"], "medium", "A pairs with T, C with G."),
+        ("evolution", "Which is evidence for evolution?", "Fossil records", ["Rainfall", "Tides", "Moon phases"], "medium", "Fossils show change over time."),
+        ("cells", "Photosynthesis takes place in:", "chloroplasts", ["mitochondria", "ribosomes", "lysosomes"], "hard", "Chloroplasts hold chlorophyll."),
+    ],
+    "HIS120": [
+        ("ancient", "Which river supported ancient Egyptian civilization?", "The Nile", ["The Tigris", "The Danube", "The Indus"], "easy", "Annual floods made the land fertile."),
+        ("ancient", "The Great Pyramid of Giza was built for the pharaoh:", "Khufu", ["Ramses II", "Tutankhamun", "Akhenaten"], "medium", "Around 2560 BCE."),
+        ("medieval", "The Black Death reached Europe in the:", "14th century", ["10th century", "17th century", "12th century"], "medium", "It peaked around 1347 to 1351."),
+        ("medieval", "Which empire was ruled from Constantinople?", "Byzantine Empire", ["Mongol Empire", "Holy Roman Empire", "Ottoman in 1100"], "medium", "The eastern Roman Empire."),
+        ("modern", "World War II ended in:", "1945", ["1939", "1918", "1950"], "easy", "Germany surrendered in May and Japan in September."),
+        ("modern", "The French Revolution began in:", "1789", ["1776", "1815", "1848"], "medium", "With the storming of the Bastille."),
+        ("modern", "The Suez Canal opened in:", "1869", ["1799", "1914", "1956"], "hard", "It links the Mediterranean and the Red Sea."),
+        ("ancient", "Democracy was first practised in:", "Athens", ["Sparta", "Rome", "Thebes"], "easy", "Classical Athens, fifth century BCE."),
+        ("medieval", "Who wrote the Muqaddimah?", "Ibn Khaldun", ["Ibn Sina", "Al-Biruni", "Ibn Battuta"], "hard", "A 14th century study of history and society."),
+    ],
+    "ENG101": [
+        ("grammar", "Choose the correct sentence.", "She doesn't like coffee.", ["She don't like coffee.", "She not like coffee.", "She no likes coffee."], "easy", "Third person singular uses doesn't."),
+        ("grammar", "Which word is a conjunction?", "because", ["quickly", "table", "under"], "easy", "It joins clauses."),
+        ("vocabulary", "A synonym of 'rapid' is:", "fast", ["slow", "heavy", "quiet"], "easy", "Both mean quick."),
+        ("vocabulary", "The word 'benevolent' means:", "kind and generous", ["angry", "very small", "careless"], "medium", "From Latin bene, well."),
+        ("writing", "A thesis statement belongs in the:", "introduction", ["conclusion only", "bibliography", "title page"], "medium", "It states the main claim."),
+        ("grammar", "Which is the past participle of 'write'?", "written", ["wrote", "writed", "writing"], "medium", "I have written."),
+        ("writing", "Paraphrasing means:", "restating ideas in your own words", ["copying exactly", "translating only", "adding quotations"], "medium", "And still citing the source."),
+        ("grammar", "Pick the sentence with correct punctuation.", "Well, I think so.", ["Well I, think so.", "Well, I think, so", "Well I think so,."], "hard", "A comma follows the introductory word."),
+        ("vocabulary", "An antonym of 'scarce' is:", "plentiful", ["rare", "limited", "tiny"], "medium", "Opposite meaning."),
+    ],
+    "ECO101": [
+        ("demand", "If the price of a good rises, quantity demanded usually:", "falls", ["rises", "stays the same", "doubles"], "easy", "The law of demand."),
+        ("demand", "A good with elastic demand has:", "a large response to price changes", ["no response to price", "a fixed price", "no substitutes"], "medium", "Elasticity above 1."),
+        ("supply", "A new technology that lowers costs shifts supply:", "right", ["left", "up only", "nowhere"], "medium", "More is supplied at each price."),
+        ("supply", "Equilibrium is where:", "supply equals demand", ["price is zero", "supply is highest", "demand is lowest"], "easy", "The market clears."),
+        ("money", "Inflation is a sustained rise in:", "the general price level", ["unemployment", "interest only", "wages only"], "easy", "Money buys less."),
+        ("money", "A central bank can fight inflation by:", "raising interest rates", ["printing money", "cutting taxes only", "lowering reserves"], "medium", "Higher rates cool spending."),
+        ("money", "GDP measures:", "the value of goods and services produced", ["the money supply", "government debt", "exports only"], "easy", "Within a country in a period."),
+        ("demand", "Opportunity cost is:", "the value of the next best alternative", ["the price paid", "the total cost", "the profit"], "medium", "What you give up."),
+        ("supply", "A monopoly is a market with:", "one seller", ["two sellers", "many sellers", "no buyers"], "hard", "Single firm power over price."),
+    ],
+    "CS240": [
+        ("sql", "Which SQL command reads rows from a table?", "SELECT", ["INSERT", "UPDATE", "DROP"], "easy", "SELECT queries data."),
+        ("sql", "Which clause filters rows before grouping?", "WHERE", ["HAVING", "ORDER BY", "LIMIT"], "medium", "HAVING filters groups."),
+        ("sql", "Which JOIN keeps all rows of the left table?", "LEFT JOIN", ["INNER JOIN", "CROSS JOIN", "SELF JOIN"], "medium", "Unmatched right values become NULL."),
+        ("design", "A primary key must be:", "unique and not null", ["text only", "repeated", "optional"], "easy", "It identifies a row."),
+        ("design", "Third normal form removes:", "transitive dependencies", ["all keys", "all joins", "indexes"], "hard", "Non-key columns depend only on the key."),
+        ("design", "A foreign key:", "points to a key in another table", ["is always unique", "sorts the table", "stores a password"], "easy", "It links tables."),
+        ("transactions", "ACID: the letter A means:", "Atomicity", ["Accuracy", "Availability", "Authority"], "medium", "All or nothing."),
+        ("transactions", "COMMIT does what?", "makes changes permanent", ["undoes changes", "deletes the table", "locks the user"], "easy", "ROLLBACK undoes."),
+        ("sql", "What does COUNT(*) return?", "the number of rows", ["the sum of a column", "the highest value", "the column names"], "easy", "Counts every row."),
+    ],
+    "STAT201": [
+        ("averages", "The mean of 2, 4, 6, 8 is:", "5", ["4", "6", "20"], "easy", "20 / 4 = 5."),
+        ("averages", "The median of 3, 9, 5 is:", "5", ["3", "9", "17"], "easy", "Sorted 3, 5, 9: the middle is 5."),
+        ("probability", "The chance of rolling a 6 on a fair die is:", "1/6", ["1/3", "1/2", "6"], "easy", "One face out of six."),
+        ("probability", "Two independent events A and B: P(A and B) =", "P(A) x P(B)", ["P(A) + P(B)", "P(A) - P(B)", "P(A) / P(B)"], "medium", "Multiply for independent events."),
+        ("tests", "A p-value below 0.05 usually means:", "reject the null hypothesis", ["accept the null", "the data is wrong", "the sample is too big"], "medium", "The result is unlikely under the null."),
+        ("averages", "Standard deviation measures:", "spread around the mean", ["the middle", "the biggest value", "the sample size"], "medium", "Larger means more spread."),
+        ("probability", "In a normal distribution about what share lies within 1 standard deviation?", "68%", ["50%", "95%", "99.7%"], "hard", "The 68-95-99.7 rule."),
+        ("tests", "A Type I error is:", "rejecting a true null hypothesis", ["accepting a false null", "a typing mistake", "using a small sample"], "hard", "A false positive."),
+        ("averages", "The mode of 1, 2, 2, 3, 4 is:", "2", ["1", "3", "4"], "easy", "It appears most often."),
+    ],
+}
+
+TF: dict[str, list[tuple[str, str, bool, str]]] = {
+    "MATH101": [("limits", "The derivative of a constant is zero.", True, "A constant does not change."), ("integrals", "The integral of cos(x) is -sin(x) + C.", False, "It is sin(x) + C.")],
+    "CS101": [("python", "In Python, lists are immutable.", False, "Tuples are immutable; lists can change."), ("logic", "The expression not True is False.", True, "not flips the value.")],
+    "PHY110": [("motion", "An object at rest has zero velocity.", True, "By definition."), ("waves", "Light is a longitudinal wave.", False, "Light is transverse.")],
+    "CHEM101": [("atoms", "Neutrons carry a positive charge.", False, "Neutrons are neutral."), ("reactions", "Rusting is a chemical change.", True, "A new substance forms.")],
+    "BIO101": [("cells", "Bacteria have a true nucleus.", False, "They are prokaryotes."), ("genetics", "Genes are sections of DNA.", True, "They code for proteins.")],
+    "HIS120": [("ancient", "The Roman Republic came before the Roman Empire.", True, "The Republic ended in 27 BCE."), ("modern", "The Berlin Wall fell in 1979.", False, "It fell in 1989.")],
+    "ENG101": [("grammar", "A sentence needs a subject and a verb.", True, "Those are the basic parts."), ("writing", "A plagiarised text is fine if you change one word.", False, "Always cite your sources.")],
+    "ECO101": [("money", "Deflation is a fall in the general price level.", True, "The opposite of inflation."), ("supply", "A price ceiling above equilibrium changes the market.", False, "It only bites below equilibrium.")],
+    "CS240": [("sql", "DELETE without WHERE removes every row.", True, "Always check the filter."), ("design", "A table can have two primary keys.", False, "One primary key, which may be composite.")],
+    "STAT201": [("averages", "The mean is always one of the values in the data.", False, "It can fall between values."), ("probability", "Probabilities lie between 0 and 1.", True, "Inclusive.")],
+}
+
+SHORT: dict[str, list[tuple[str, str, str, str]]] = {
+    "MATH101": [("derivatives", "What is the derivative of ln(x)? Write it as a fraction.", "1/x|1 / x", "medium")],
+    "CS101": [("python", "Which built-in function prints text to the screen?", "print|print()", "easy")],
+    "PHY110": [("motion", "Name the quantity that has both size and direction (one word).", "vector", "medium")],
+    "CHEM101": [("atoms", "What is the chemical symbol for gold?", "au", "easy")],
+    "BIO101": [("cells", "Name the process by which a cell divides into two identical cells.", "mitosis", "medium")],
+    "HIS120": [("modern", "Which year did the first Moon landing take place?", "1969", "easy")],
+    "ENG101": [("vocabulary", "What is the plural of 'analysis'?", "analyses", "medium")],
+    "ECO101": [("money", "What does GDP stand for? Write the full phrase.", "gross domestic product", "easy")],
+    "CS240": [("sql", "Which SQL keyword removes duplicate rows from a result?", "distinct", "easy")],
+    "STAT201": [("averages", "What do we call the middle value of sorted data?", "median", "easy")],
+}
+
+ESSAY: dict[str, tuple[str, str]] = {
+    "MATH101": ("derivatives", "Explain in your own words what a derivative measures and give one real life example."),
+    "CS101": ("logic", "Describe the difference between a for loop and a while loop and when you would use each."),
+    "PHY110": ("energy", "Explain how energy is transformed when a ball is thrown up and falls back down."),
+    "CHEM101": ("reactions", "Describe what happens to atoms during a chemical reaction. Use one example."),
+    "BIO101": ("evolution", "Explain how natural selection can change a population over many generations."),
+    "HIS120": ("modern", "Discuss one cause and one consequence of the Industrial Revolution."),
+    "ENG101": ("writing", "Write a short paragraph arguing for or against homework. Use a clear thesis."),
+    "ECO101": ("demand", "Explain how a rise in income can change demand for a normal good."),
+    "CS240": ("design", "Why do database designers normalize tables? Give one benefit and one cost."),
+    "STAT201": ("tests", "Explain what a confidence interval tells us, in plain language."),
+}
+
+FIRST = ["Nadia", "Omar", "Layla", "Youssef", "Mariam", "Karim", "Salma", "Ahmed", "Hana", "Tarek", "Dina", "Ali", "Rana", "Mostafa", "Yara", "Hassan", "Farida", "Khaled", "Nour", "Sara",
+         "Ibrahim", "Mona", "Adam", "Laila", "Zeina", "Bassem", "Aya", "Ziad", "Rawan", "Walid"]
+LAST = ["Ismail", "Hassan", "Farouk", "Saleh", "Mansour", "Nasser", "Aziz", "Fahmy", "Gamal", "Haddad", "Khalil", "Rashid", "Sabry", "Taha", "Zaki", "Badawi", "Essam", "Lotfy", "Wahba", "Yousef"]
+DEPTS = ["Science", "Engineering", "Humanities", "Business", "Computing"]

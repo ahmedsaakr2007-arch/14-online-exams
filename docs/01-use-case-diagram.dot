@@ -1,0 +1,12 @@
+digraph usecase { rankdir=LR; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"];
+  st [label="Student", shape=box, style="rounded,filled", fillcolor="#E6D9F7"];
+  ex [label="Examiner", shape=box, style="rounded,filled", fillcolor="#FFE2C2"];
+  adm [label="Admin", shape=box, style="rounded,filled", fillcolor="#FAD0D1"];
+  node [shape=ellipse, style=filled, fillcolor="white", color="#46178F"];
+  a1 [label="Take a timed exam"]; a2 [label="Review result, ask regrade"]; a3 [label="Play live quiz"]; a4 [label="Get certificate"];
+  node [color="#F98012"];
+  b1 [label="Question bank and pools"]; b2 [label="Build and publish exam"]; b3 [label="Mark essays, regrades"]; b4 [label="Review proctor flags"]; b5 [label="Host live quiz"];
+  node [color="#C81E22"];
+  c1 [label="Dashboard and reports"]; c2 [label="People and roles"]; c3 [label="Activity and settings"];
+  st -> a1; st -> a2; st -> a3; st -> a4; ex -> b1; ex -> b2; ex -> b3; ex -> b4; ex -> b5; adm -> c1; adm -> c2; adm -> c3;
+}
