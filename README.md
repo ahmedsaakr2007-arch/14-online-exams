@@ -1,4 +1,6 @@
+# ExamHall
 
+Online exam desktop app: question banks and exams, timed attempts, automatic and manual marking, proctor flags, regrades and certificates.
 
 ---
 
