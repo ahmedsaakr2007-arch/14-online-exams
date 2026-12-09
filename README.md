@@ -1,6 +1,18 @@
 # ExamHall
 
-Online exam desktop app: question banks and exams, timed attempts, automatic and manual marking, proctor flags, regrades and certificates.
+An online exam system: questions live in a bank with tags and difficulty, an examiner assembles an exam from the bank or from a random pool, students sit a timed attempt with the questions and options shuffled for them, and the paper is marked on submit with a breakdown per question and a mark per answer.
+
+| Screenshot | What it shows |
+| --- | --- |
+| ![The question bank](docs/screenshots/01-question-bank.png) | The question bank: every question with its course, type, difficulty and tags, filtered the way an examiner works. |
+| ![The exam builder](docs/screenshots/02-exam-builder.png) | The exam builder: the settings, the questions in order with their marks and the section each one sits in, and the sections of the paper with their own time and wrong-answer penalty. |
+| ![A student sitting the exam](docs/screenshots/05-student-exam.png) | A student sitting the exam: the section the question belongs to, the countdown, one question at a time, and the navigator grouped by section with answered and flagged marks. |
+| ![The results](docs/screenshots/03-results.png) | Results: the attempts for an exam with the score and the pass mark. |
+| ![A result broken down by section](docs/screenshots/07-result-by-section.png) | A marked attempt: the score for each section of the paper, then every question with the right answer, the explanation and the regrade request. |
+| ![The question bank at phone width](docs/screenshots/04-question-bank-phone.png) | The bank at 390 px wide: each question stacks as a block with its fields labelled. |
+| ![A student on a phone](docs/screenshots/06-student-exam-phone.png) | The same exam at 390 px wide: the section heading, the question and the section-grouped navigator all fit the phone. |
+
+The database that ships with the app is made-up sample data: invented courses, invented students and invented questions for a fictional institution. Nothing in it is a real exam or a real student.
 
 ---
 

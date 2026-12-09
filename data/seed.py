@@ -110,12 +110,24 @@ def seed(path: str) -> None:
             fixed = pool[:10 if "quiz" in title.lower() or "Practice" in title else 12] + (ids["essay"] if title in ("Midterm", "Final exam", "Certificate exam") else [])
             eid = db.insert("exams", {"course_id": cid, "title": f"{code} {title}", "description": "Certificate exam: a pass earns a certificate." if title == "Certificate exam" else f"{title} for {cat.COURSES[[c[0] for c in cat.COURSES].index(code)][1]}.",
                                       "status": "draft" if phase == "draft" else "published", "opens": ts(o), "closes": ts(c_), "minutes": minutes, "attempts_allowed": tries, "pass_pct": pass_pct,
-                                      "shuffle_questions": 1, "shuffle_options": 1, "negative_marking": 0.25 if title == "Midterm" else 0, "one_at_a_time": 1 if title != "Quiz 1" else 0,
+                                      "shuffle_questions": 1, "shuffle_options": 1, "negative_marking": 0.25 if title == "Midterm" or (title == "Practice test" and code == "MATH101") else 0, "one_at_a_time": 1 if title != "Quiz 1" else 0,
                                       "show_answers": "after_submit" if title in ("Practice test", "Quiz 1") else "after_close", "access_code": "NVU2026" if title == "Final exam" and code == "CS101" else "",
                                       "created_by": owner, "created": ts(o - 10)})
+            # One seeded exam ships with two sections, so the section screen and the
+            # per-section result are reproducible from the seed alone (E18): MATH101's
+            # practice test. The written answer sits in Part A with its own 10 minutes
+            # and a 0.5 wrong-answer penalty; the objective questions sit in Part B on
+            # the exam clock and inherit the exam's 0.25.
+            split = title == "Practice test" and code == "MATH101"
+            if split:
+                sec_a = db.insert("exam_sections", {"exam_id": eid, "pos": 1, "title": "Part A - short answers", "minutes": 10, "negative_marking": 0.5})
+                sec_b = db.insert("exam_sections", {"exam_id": eid, "pos": 2, "title": "Part B - multiple choice and calculations", "minutes": 0, "negative_marking": -1})
+            else:
+                sec = db.insert("exam_sections", {"exam_id": eid, "pos": 1, "title": "All questions", "minutes": 0, "negative_marking": -1})
             for pos, qid in enumerate(fixed):
                 pts = 5.0 if qid in ids["essay"] else (2.0 if qid in ids["multi"] else 1.0)
-                db.insert("exam_questions", {"exam_id": eid, "question_id": qid, "pos": pos + 1, "points": pts})
+                where = (sec_a if qid in ids["short"] else sec_b) if split else sec
+                db.insert("exam_questions", {"exam_id": eid, "question_id": qid, "pos": pos + 1, "points": pts, "section_id": where})
                 db.run("UPDATE questions SET used = used + 1 WHERE id = ?", [qid])
             if title == "Practice test":                                      # a random pool example (E6)
                 rest = [t for t in cat.COURSES[[c[0] for c in cat.COURSES].index(code)][3]]

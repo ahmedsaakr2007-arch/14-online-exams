@@ -93,6 +93,18 @@
       m.appendChild(h('div', {class: 'excards'}, rows.map(function (e) { return EH.examCard(e, {foot: function () { return [h('span', {class: 'code', title: T('Access code')}, e.access_code || T('no code')), h('div', {class: 'row'}, K.btn(T('Results'), 'ghost', function () { EH.go('x/results/' + e.id); }, 'chart'), K.btn(T('Open'), 'primary', function () { EH.go('x/builder/' + e.id); }, 'edit'))]; }}); }))); after();
     }).catch(K.fail);
   };
+  function sectionEditor(e, s, done) {
+    var title = K.input({value: s ? s.title : '', placeholder: T('Section title')}),
+      mins = K.input({type: 'number', min: 0, max: 300, value: s ? s.minutes : 0}),
+      neg = K.select([['-1', T('Use the exam penalty')], ['0', T('No penalty')], ['0.25', '-0.25'], ['0.33', '-0.33'], ['0.5', '-0.5']], String(s ? s.negative_marking : -1));
+    var mm = dialog(s ? T('Edit section') : T('New section'), h('div', {class: 'stack'}, K.field(T('Title'), title),
+      K.field(T('Its own time in minutes (0 for none, the exam clock governs)'), mins), K.field(T('Wrong answer penalty in this section'), neg)), T('Save'), function (m2) {
+      EH.post('exam/section/save', {exam: e.id, id: s ? s.id : 0, title: title.value, minutes: mins.value, negative_marking: neg.value})
+        .then(function () { m2.close(); K.toast(T('Section saved')); done(); }).catch(K.fail);
+    });
+    return mm;
+  }
+
   X.builder = function (m) {
     var id = EH.arg(2);
     EH.get('exam', {id: id}).then(function (e) {
@@ -115,10 +127,19 @@
       var qs = e.questions;
       m.appendChild(K.card(qs.length + ' ' + T('questions') + ' - ' + EH.n(e.total_points, 1) + ' ' + T('points'), h('div', null, qs.map(function (q) {
         return h('div', {class: 'qrow'}, h('b', null, q.pos), h('div', null, h('b', null, q.prompt), h('div', {class: 'row', style: {gap: '8px'}}, EH.kind(q.kind), EH.diff(q.difficulty))), h('b', null, EH.n(q.exam_points, 1) + ' ' + T('pts')),
+          (!locked && (e.sections || []).length) ? K.select([['0', T('No section')]].concat(e.sections.map(function (s2) { return [String(s2.id), s2.title]; })), String(q.section_id || 0), {onchange: function (ev) { EH.post('exam/question/section', {exam: e.id, question: q.id, section: ev.target.value}).then(function () { EH.done(); }).catch(K.fail); }}) : null,
           locked ? h('span') : h('button', {class: 'icon-btn', type: 'button', 'aria-label': T('Remove'), onclick: function () { EH.post('exam/question/remove', {exam: e.id, question: q.id}).then(function () { EH.done(); }).catch(K.fail); }}, K.icon('trash', 16)));
       }).concat(e.pools.map(function (p) { return h('div', {class: 'qrow'}, K.icon('swap', 18), h('div', null, h('b', null, T('Random pool') + ': ' + p.picks + ' ' + T('from') + ' ' + (p.tag || T('any tag')) + (p.difficulty ? ' / ' + T(p.difficulty) : ''))), h('b', null, EH.n(p.points, 1) + ' ' + T('pts')), locked ? h('span') : h('button', {class: 'icon-btn', type: 'button', 'aria-label': T('Remove'), onclick: function () { EH.post('exam/pool/remove', {exam: e.id, pool: p.id}).then(function () { EH.done(); }).catch(K.fail); }}, K.icon('trash', 16))); }))),
         locked ? null : h('div', {class: 'row'}, K.btn(T('Add from the bank'), 'primary', function () { pickQuestions(e); }, 'plus'), K.btn(T('Add a random pool'), 'ghost', function () { addPool(e); }, 'swap')), 'card'));
       m.lastChild.style.marginTop = '16px';
+      var secCard = K.card(T('Sections'), h('div', null, (e.sections || []).length ? h('div', {class: 'list'}, e.sections.map(function (s2) {
+        return h('div', {class: 'item'}, h('div', {class: 'grow'}, h('b', null, s2.title),
+          h('small', null, (s2.minutes ? s2.minutes + ' ' + T('min') + ' - ' : '') + s2.questions + ' ' + T('questions') + ' - ' + EH.n(s2.marks, 1) + ' ' + T('pts') + ' - ' +
+            (s2.inherits_negative ? T('penalty from the exam') : '-' + s2.negative + ' ' + T('per wrong answer')))),
+          locked ? null : h('div', {class: 'row'}, K.btn(T('Edit'), 'ghost', function () { sectionEditor(e, s2, function () { EH.done(); }); }, 'edit')));
+      })) : h('p', {class: 'muted'}, T('One part holding every question. Add a section to give part of the paper its own time and wrong-answer penalty.')),
+        locked ? null : h('div', {class: 'row', style: {marginTop: '10px'}}, K.btn(T('Add a section'), 'ghost', function () { sectionEditor(e, null, function () { EH.done(); }); }, 'plus'))));
+      secCard.style.marginTop = '16px'; m.appendChild(secCard);
       var acc = K.card(T('Accommodations'), h('div', null, e.accommodations.length ? h('div', {class: 'list'}, e.accommodations.map(function (a) { return h('div', {class: 'item'}, K.avatar(a.name, 30), h('div', {class: 'grow'}, h('b', null, a.name), h('small', null, '+' + a.extra_pct + '% ' + T('time') + ', +' + a.extra_attempts + ' ' + T('attempts') + (a.note ? ' - ' + a.note : '')))); })) : h('p', {class: 'muted'}, T('No accommodations yet.')),
         h('div', {style: {marginTop: '10px'}}, K.btn(T('Add accommodation'), 'ghost', function () { addAccommodation(e); }, 'plus'))));
       acc.style.marginTop = '16px'; m.appendChild(acc); after();
@@ -149,6 +170,16 @@
 
   X.results = function (m) {
     var id = EH.arg(2);
+    if (!id) {
+      /* The Results nav item carries no exam: offer the list rather than an empty results screen. */
+      EH.get('exams').then(function (rows) {
+        m.appendChild(EH.title(T('Results'), T('Pick an exam to see its results and item analysis.')));
+        if (!rows.length) { m.appendChild(K.card('', EH.empty('chart', T('No exams yet')))); after(); return; }
+        m.appendChild(h('div', {class: 'excards'}, rows.map(function (e) { return EH.examCard(e, {foot: function () { return [h('span', {class: 'code'}, e.course_code), h('div', {class: 'row'}, K.btn(T('Results'), 'primary', function () { EH.go('x/results/' + e.id); }, 'chart'))]; }}); })));
+        after();
+      }).catch(K.fail);
+      return;
+    }
     EH.get('exam/results', {id: id}).then(function (r) {
       var s = r.stats;
       m.appendChild(EH.title(r.exam.title, T('Results and item analysis'), K.btn(T('Export CSV'), 'ghost', function () { K.csv('exam-results', ['Student', 'Attempt', 'Score %', 'Grade', 'Status', 'Flags'], r.attempts.map(function (a) { return [a.student, a.number, a.pct, a.letter, a.status, a.flags]; })); }, 'download')));

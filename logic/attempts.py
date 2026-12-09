@@ -87,7 +87,9 @@ class AttemptMixin(ExamMixin):
             self.finish(aid, auto=True)                                  # E4
             att = self.own_attempt(uid, aid)
         qs = []
-        for r in self.db.rows("SELECT aq.*, q.kind, q.prompt, q.difficulty FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id WHERE aq.attempt_id = ? ORDER BY aq.pos", [aid]):
+        for r in self.db.rows("SELECT aq.*, q.kind, q.prompt, q.difficulty, s.title AS section, s.pos AS section_pos, s.minutes AS section_minutes FROM attempt_questions aq "
+                              "JOIN questions q ON q.id = aq.question_id LEFT JOIN exam_questions eq ON eq.exam_id = ? AND eq.question_id = aq.question_id "
+                              "LEFT JOIN exam_sections s ON s.id = eq.section_id WHERE aq.attempt_id = ? ORDER BY aq.pos", [att["exam_id"], aid]):
             ans = self.db.row("SELECT response, flagged FROM answers WHERE attempt_id = ? AND question_id = ?", [aid, r["question_id"]]) or {"response": "", "flagged": 0}
             texts = {o["id"]: o["text"] for o in self.db.rows("SELECT id, text FROM options WHERE question_id = ?", [r["question_id"]])}
             r["options"] = [{"id": int(x), "text": texts.get(int(x), "")} for x in r["option_order"].split(",") if x]
@@ -127,11 +129,18 @@ class AttemptMixin(ExamMixin):
                 ans = self.db.row("SELECT * FROM answers WHERE attempt_id = ? AND question_id = ?", [aid, r["question_id"]])
                 assert ans is not None
             correct = {o["id"] for o in self.db.rows("SELECT id FROM options WHERE question_id = ? AND correct = 1", [q["id"]])}
-            score = core.mark(q["kind"], r["points"], ans["response"], correct, q["numeric_answer"], q["numeric_tol"], q["short_answers"].split("|") if q["short_answers"] else [], e["negative_marking"])
+            score = core.mark(q["kind"], r["points"], ans["response"], correct, q["numeric_answer"], q["numeric_tol"], q["short_answers"].split("|") if q["short_answers"] else [], self.penalty(att["exam_id"], q["id"], e["negative_marking"]))
             if score is not None:
                 self.db.update("answers", ans["id"], {"score": round(score, 3)})
         self.total(aid)
         self.log(att["student_id"], "attempt.submit", f"A{aid}", "auto" if auto else "")
+
+    def penalty(self, eid: int, qid: int, exam_negative: float) -> float:
+        """E18: the wrong-answer penalty for one question: its section's own, or the exam's when the section inherits."""
+        row = self.db.row("SELECT s.negative_marking FROM exam_questions eq JOIN exam_sections s ON s.id = eq.section_id WHERE eq.exam_id = ? AND eq.question_id = ?", [eid, qid])
+        if row is None or row["negative_marking"] < 0:
+            return exam_negative
+        return row["negative_marking"]
 
     def total(self, aid: int) -> None:
         """E9 and E10: the attempt is graded only when no essay is waiting."""
@@ -203,6 +212,20 @@ class AttemptMixin(ExamMixin):
                 row["regrade"] = self.db.row("SELECT status, reply FROM regrades WHERE attempt_id = ? AND question_id = ?", [aid, r["question_id"]])
             rows.append(row)
         out["questions"] = rows
+        sec_of = {r["question_id"]: r for r in self.db.rows("SELECT eq.question_id, s.id AS section_id, s.title AS section, s.pos AS section_pos, s.minutes AS section_minutes FROM exam_questions eq JOIN exam_sections s ON s.id = eq.section_id WHERE eq.exam_id = ? ORDER BY s.pos", [e["id"]])}
+        groups: dict[int, dict[str, Any]] = {}
+        for row in rows:
+            sec = sec_of.get(row["question_id"])
+            if sec is None:
+                continue
+            row["section"] = sec["section"]
+            g = groups.setdefault(sec["section_id"], {"id": sec["section_id"], "title": sec["section"], "pos": sec["section_pos"], "minutes": sec["section_minutes"], "questions": 0, "marks": 0.0, "score": 0.0, "marked": 0})
+            g["questions"] += 1
+            g["marks"] += float(row["points"] or 0)
+            if row["score"] is not None:
+                g["score"] += float(row["score"])
+                g["marked"] += 1
+        out["sections"] = [groups[k] for k in sorted(groups)]
         out["flags"] = self.db.rows("SELECT kind, at, status FROM proctor_flags WHERE attempt_id = ? ORDER BY id", [aid]) if mgr else []
         return out
 

@@ -249,6 +249,40 @@ class HubTest(unittest.TestCase):
         self.rule(lambda: self.hub.live_answer(sid, out["id"], opt, 2500), "E20")
         self.rule(lambda: self.hub.join_live(sid, "000000", "x"), "E20")
 
+    def test_e21_sections_carry_their_own_time_and_penalty(self):
+        """E18: a section has its own minutes and wrong-answer penalty, marking uses it, and the result breaks down per section."""
+        data = {"course_id": self.course["id"], "title": "Sections " + core.stamp(), "minutes": 30, "attempts_allowed": 1, "pass_pct": 50, "show_answers": "after_submit",
+                "opens": core.stamp(core.now() - timedelta(hours=1)), "closes": core.stamp(core.now() + timedelta(days=1))}
+        eid = int(self.hub.save_exam(self.owner, data)["id"])
+        qs = [r["id"] for r in self.db.rows("SELECT id FROM questions WHERE course_id = ? AND kind IN ('single','truefalse','numeric') AND status = 'active' LIMIT 2", [self.course["id"]])]
+        self.hub.exam_add_questions(self.owner, eid, qs)
+        part = self.hub.save_section(self.owner, eid, {"title": "Part A", "minutes": 10, "negative_marking": 0.5})["sections"][0]
+        self.hub.set_question_section(self.owner, eid, qs[0], part["id"])
+        secs = self.hub.exam_detail(self.owner, eid)["sections"]
+        self.assertEqual(len(secs), 1)
+        self.assertEqual(secs[0]["questions"], 1)
+        self.assertEqual(secs[0]["minutes"], 10)
+        self.assertFalse(secs[0]["inherits_negative"])
+        self.assertAlmostEqual(self.hub.penalty(eid, qs[0], 0.25), 0.5)
+        self.assertAlmostEqual(self.hub.penalty(eid, qs[1], 0.25), 0.25)
+        # a section can be removed and its questions stay in the exam
+        self.hub.remove_section(self.owner, eid, part["id"])
+        self.assertEqual(self.hub.exam_detail(self.owner, eid)["sections"], [])
+        self.assertEqual(len(self.hub.exam_detail(self.owner, eid)["questions"]), 2)
+        # the submitted result breaks the paper down by section
+        part = self.hub.save_section(self.owner, eid, {"title": "Part A", "minutes": 10, "negative_marking": 0.5})["sections"][0]
+        self.hub.set_question_section(self.owner, eid, qs[0], part["id"])
+        self.hub.set_exam_status(self.owner, eid, "published")
+        sid = self.fresh_student()
+        att = self.hub.start_attempt(sid, eid)["attempt"]
+        self.hub.submit_attempt(sid, att)
+        out = self.hub.result(self.owner, att)
+        self.assertEqual(len(out["sections"]), 1)
+        self.assertEqual(out["sections"][0]["questions"], 1)
+        self.assertGreater(out["sections"][0]["marks"], 0)
+        self.assertEqual(out["sections"][0]["marked"], 1)
+        self.assertEqual([q["section"] for q in out["questions"] if q["question_id"] == qs[0]], ["Part A"])
+
     def test_students_cannot_manage(self):
         self.rule(lambda: self.hub.bank(self.student))
         self.rule(lambda: self.hub.console(self.student))

@@ -46,9 +46,15 @@ CREATE TABLE exams (
   negative_marking REAL NOT NULL DEFAULT 0, one_at_a_time INTEGER NOT NULL DEFAULT 1, show_answers TEXT NOT NULL DEFAULT 'after_close',
   access_code TEXT NOT NULL DEFAULT '', created_by INTEGER NOT NULL REFERENCES users(id), created TEXT NOT NULL
 );
+CREATE TABLE exam_sections (
+  id INTEGER PRIMARY KEY, exam_id INTEGER NOT NULL REFERENCES exams(id), pos INTEGER NOT NULL, title TEXT NOT NULL,
+  minutes INTEGER NOT NULL DEFAULT 0,                     -- 0 means: no time of its own, the exam clock governs
+  negative_marking REAL NOT NULL DEFAULT -1,              -- -1 means: use the exam's wrong-answer penalty
+  UNIQUE (exam_id, pos)
+);
 CREATE TABLE exam_questions (
   id INTEGER PRIMARY KEY, exam_id INTEGER NOT NULL REFERENCES exams(id), question_id INTEGER NOT NULL REFERENCES questions(id),
-  pos INTEGER NOT NULL, points REAL NOT NULL, UNIQUE (exam_id, question_id)
+  pos INTEGER NOT NULL, points REAL NOT NULL, section_id INTEGER REFERENCES exam_sections(id), UNIQUE (exam_id, question_id)
 );
 CREATE TABLE exam_pools (
   id INTEGER PRIMARY KEY, exam_id INTEGER NOT NULL REFERENCES exams(id), tag_id INTEGER NOT NULL REFERENCES tags(id),

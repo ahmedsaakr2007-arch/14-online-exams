@@ -141,8 +141,11 @@ class ExamMixin(BaseMixin):
         e = self.exam_summary(eid)
         self.need(self.can_manage(uid, e["course_id"]), "This is not your exam.")
         e["questions"] = []
-        for r in self.db.rows("SELECT eq.id AS link, eq.pos, eq.points AS exam_points, q.* FROM exam_questions eq JOIN questions q ON q.id = eq.question_id WHERE eq.exam_id = ? ORDER BY eq.pos", [eid]):
-            e["questions"].append(self.question_card(r))
+        for r in self.db.rows("SELECT eq.id AS link, eq.pos, eq.points AS exam_points, eq.section_id, q.* FROM exam_questions eq JOIN questions q ON q.id = eq.question_id WHERE eq.exam_id = ? ORDER BY eq.pos", [eid]):
+            card = self.question_card(r)
+            card["section_id"] = r["section_id"]
+            e["questions"].append(card)
+        e["sections"] = self.sections(eid)
         e["pools"] = self.db.rows("SELECT p.*, t.name AS tag FROM exam_pools p JOIN tags t ON t.id = p.tag_id WHERE p.exam_id = ?", [eid])
         e["accommodations"] = self.db.rows("SELECT a.*, u.name FROM accommodations a JOIN users u ON u.id = a.student_id WHERE a.exam_id = ?", [eid])
         return e
@@ -180,6 +183,57 @@ class ExamMixin(BaseMixin):
         self.log(uid, "exam.save", f"EX{eid}", title)
         return self.exam_summary(eid)
 
+    def sections(self, eid: int) -> list[dict[str, Any]]:
+        """E18: the sections of an exam, each with its own time and wrong-answer penalty, and the marks it carries."""
+        rows = self.db.rows("SELECT s.*, COUNT(eq.id) AS questions, COALESCE(SUM(eq.points), 0) AS marks FROM exam_sections s "
+                            "LEFT JOIN exam_questions eq ON eq.section_id = s.id WHERE s.exam_id = ? GROUP BY s.id ORDER BY s.pos", [eid])
+        for r in rows:
+            r["negative"] = r["negative_marking"]
+            r["inherits_negative"] = r["negative_marking"] < 0
+        return rows
+
+    def save_section(self, uid: int, eid: int, data: dict[str, Any]) -> dict[str, Any]:
+        """E18: create or edit a section."""
+        e = self.exam(eid)
+        self.need(self.can_manage(uid, e["course_id"]), "This is not your exam.")
+        self.need(e["status"] == "draft" or not self.db.value("SELECT 1 FROM attempts WHERE exam_id = ?", [eid], 0), "Students already started this exam. Sections are locked.", "E16")
+        title = str(data.get("title", "")).strip()
+        self.need(len(title) >= 2, "Give the section a title.", "E18")
+        minutes = int(data.get("minutes") or 0)
+        self.need(0 <= minutes <= 300, "A section's time is 0 to 300 minutes, 0 for no time of its own.", "E18")
+        neg = float(data.get("negative_marking") if data.get("negative_marking") not in (None, "") else -1)
+        self.need(neg in (-1, 0, 0.25, 0.33, 0.5), "A section's wrong-answer penalty is inherit, 0, 0.25, 0.33 or 0.5.", "E18")
+        sid = int(data.get("id") or 0)
+        values = {"title": title, "minutes": minutes, "negative_marking": neg}
+        if sid:
+            row = self.db.row("SELECT * FROM exam_sections WHERE id = ? AND exam_id = ?", [sid, eid])
+            self.need(row is not None, "That section is not part of this exam.", "E18")
+            self.db.update("exam_sections", sid, values)
+        else:
+            pos = int(self.db.value("SELECT COALESCE(MAX(pos), 0) FROM exam_sections WHERE exam_id = ?", [eid])) + 1
+            sid = self.db.insert("exam_sections", {**values, "exam_id": eid, "pos": pos})
+        self.log(uid, "exam.section", f"EX{eid}", title)
+        return {"sections": self.sections(eid)}
+
+    def remove_section(self, uid: int, eid: int, sid: int) -> dict[str, Any]:
+        """E18: remove a section; its questions stay in the exam with no section."""
+        e = self.exam(eid)
+        self.need(self.can_manage(uid, e["course_id"]), "This is not your exam.")
+        self.need(e["status"] == "draft", "A published exam cannot lose a section.", "E16")
+        self.db.run("UPDATE exam_questions SET section_id = NULL WHERE exam_id = ? AND section_id = ?", [eid, sid])
+        self.db.run("DELETE FROM exam_sections WHERE id = ? AND exam_id = ?", [sid, eid])
+        return {"sections": self.sections(eid)}
+
+    def set_question_section(self, uid: int, eid: int, qid: int, sid: int) -> dict[str, Any]:
+        """E18: move one exam question into a section, or out of every section with 0."""
+        e = self.exam(eid)
+        self.need(self.can_manage(uid, e["course_id"]), "This is not your exam.")
+        self.need(e["status"] == "draft", "Questions can only move while the exam is a draft.", "E16")
+        if sid:
+            self.need(self.db.value("SELECT 1 FROM exam_sections WHERE id = ? AND exam_id = ?", [sid, eid], 0), "That section is not part of this exam.", "E18")
+        self.db.run("UPDATE exam_questions SET section_id = ? WHERE exam_id = ? AND question_id = ?", [sid or None, eid, qid])
+        return {"sections": self.sections(eid)}
+
     def exam_add_questions(self, uid: int, eid: int, ids: list[int], points: float = 0) -> dict[str, Any]:
         e = self.exam(eid)
         self.need(self.can_manage(uid, e["course_id"]), "This is not your exam.")
@@ -192,7 +246,8 @@ class ExamMixin(BaseMixin):
             if self.db.value("SELECT 1 FROM exam_questions WHERE exam_id = ? AND question_id = ?", [eid, qid], 0):
                 continue
             pos += 1
-            self.db.insert("exam_questions", {"exam_id": eid, "question_id": qid, "pos": pos, "points": points or q["points"]})
+            sec = self.db.value("SELECT id FROM exam_sections WHERE exam_id = ? ORDER BY pos LIMIT 1", [eid], 0) or None
+            self.db.insert("exam_questions", {"exam_id": eid, "question_id": qid, "pos": pos, "points": points or q["points"], "section_id": sec})
             self.db.run("UPDATE questions SET used = used + 1 WHERE id = ?", [qid])
         return self.exam_detail(uid, eid)
 

@@ -114,7 +114,7 @@
         setTimeout(function () { EH.post('attempt/submit', {attempt: st.attempt.id}).then(function () { K.toast(auto ? T('Time is up. Your answers were submitted.') : T('Submitted')); EH.go('s/result/' + id); }).catch(K.fail); }, 450);
       }
       function qcard(q, i) {
-        return h('div', {class: 'qcard', id: 'q' + i}, h('div', {class: 'qh'}, h('span', null, T('Question') + ' ' + (i + 1) + ' / ' + st.questions.length), h('span', null, EH.kind(q.kind), ' ', h('b', null, EH.n(q.points, 1) + ' ' + T('pts')))),
+        return h('div', {class: 'qcard', id: 'q' + i}, q.section ? h('div', {class: 'sechead'}, h('b', null, q.section), q.section_minutes ? h('small', null, ' - ' + q.section_minutes + ' ' + T('min')) : null) : null, h('div', {class: 'qh'}, h('span', null, T('Question') + ' ' + (i + 1) + ' / ' + st.questions.length), h('span', null, EH.kind(q.kind), ' ', h('b', null, EH.n(q.points, 1) + ' ' + T('pts')))),
           h('div', {class: 'prompt'}, q.prompt), answerEl(q, st),
           h('div', {class: 'row between'}, K.btn(q.flagged ? T('Unflag') : T('Flag for review'), 'ghost', function () { q.flagged = !q.flagged; q._flush ? q._flush(q) : EH.post('attempt/save', {attempt: st.attempt.id, question: q.question_id, response: q.response, flagged: q.flagged}); draw(); }, 'star'),
             one ? h('div', {class: 'row'}, K.btn(T('Previous'), 'ghost', function () { cur = Math.max(0, cur - 1); draw(); }, 'chevl'), cur < st.questions.length - 1 ? K.btn(T('Next'), 'primary', function () { cur++; draw(); }, 'chevr') : K.btn(T('Finish'), 'primary', confirmSubmit, 'check')) : null));
@@ -128,8 +128,14 @@
         if (one) body.appendChild(qcard(st.questions[cur], cur)); else st.questions.forEach(function (q, i) { body.appendChild(qcard(q, i)); });
         var answered = st.questions.filter(function (q) { return q.response; }).length;
         nav.appendChild(h('b', null, T('Questions'))); 
-        var g = h('div', {class: 'qgrid'}); st.questions.forEach(function (q, i) { g.appendChild(h('button', {type: 'button', class: (q.response ? 'done ' : '') + (q.flagged ? 'flag ' : '') + (one && i === cur ? 'cur' : ''), 'aria-label': T('Question') + ' ' + (i + 1), onclick: function () { if (one) { cur = i; draw(); } else document.getElementById('q' + i).scrollIntoView({behavior: 'smooth', block: 'center'}); }}, String(i + 1))); });
-        nav.appendChild(g);
+        var groups = [];
+        st.questions.forEach(function (q, i) { var key = q.section || '', found = null; groups.forEach(function (g2) { if (g2.key === key) found = g2; }); if (!found) { found = {key: key, mins: q.section_minutes, items: []}; groups.push(found); } found.items.push({q: q, i: i}); });
+        groups.forEach(function (grp) {
+          if (grp.key) nav.appendChild(h('small', {class: 'secnav'}, grp.key + (grp.mins ? ' - ' + grp.mins + ' ' + T('min') : '')));
+          var g = h('div', {class: 'qgrid'});
+          grp.items.forEach(function (it) { var q = it.q, i = it.i; g.appendChild(h('button', {type: 'button', class: (q.response ? 'done ' : '') + (q.flagged ? 'flag ' : '') + (one && i === cur ? 'cur' : ''), onclick: function () { cur = i; draw(); }}, String(i + 1))); });
+          nav.appendChild(g);
+        });
         nav.appendChild(h('div', {class: 'legend2'}, h('span', null, h('i', {style: {background: 'var(--accent-soft)', border: '2px solid var(--accent)'}}), T('Answered')), h('span', null, h('i', {style: {background: '#E21B3C'}}), T('Flagged'))));
         nav.appendChild(h('div', {class: 'progress'}, h('i', {style: {width: (100 * answered / st.questions.length) + '%'}})));
         nav.appendChild(h('small', {class: 'muted'}, answered + ' / ' + st.questions.length + ' ' + T('answered')));
@@ -155,6 +161,13 @@
       m.appendChild(head);
       if (r.certificate) m.appendChild(h('div', {class: 'cert', style: {marginTop: '16px'}}, K.icon('star', 34), h('h2', null, T('Certificate of achievement')), h('p', null, r.student + ' - ' + ex.course_title), h('p', null, T('Code') + ' ', h('span', {class: 'code'}, r.certificate.code), ' - ' + EH.day(r.certificate.issued))));
       if (r.flags && r.flags.length) m.appendChild(h('div', {class: 'alert warn', style: {marginTop: '16px'}}, K.icon('alert', 18), r.flags.length + ' ' + T('proctor flags were recorded during this attempt.')));
+      if (r.sections && r.sections.length) {
+        m.appendChild(h('div', {class: 'card', style: {marginTop: '16px'}}, h('b', null, T('By section')),
+          h('div', {class: 'stack', style: {gap: '6px', marginTop: '8px'}}, r.sections.map(function (s2) {
+            return h('div', {class: 'row between'}, h('div', null, h('b', null, s2.title), h('small', {class: 'muted'}, ' - ' + s2.questions + ' ' + T('questions') + (s2.minutes ? ', ' + s2.minutes + ' ' + T('min') : ''))),
+              h('b', null, EH.n(s2.score, 1) + ' / ' + EH.n(s2.marks, 1) + ' ' + T('pts')));
+          }))));
+      }
       var list = h('div', {style: {marginTop: '16px'}});
       if (!r.visible) list.appendChild(h('div', {class: 'alert info'}, K.icon('clock', 18), T('The answers will be shown after the exam closes.')));
       else r.questions.forEach(function (q) {
