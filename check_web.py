@@ -1,16 +1,16 @@
-"""Check the web build locally: the page loads, the API answers, each visitor
-gets their own database, and ending the demo really throws it away."""
+"""Check the web build locally: pages load, the API answers, and two visitors
+never see each other's data."""
 import json
 import os
 import sys
 import threading
 import urllib.request
+import urllib.parse
 import http.cookiejar
 from wsgiref.simple_server import make_server, WSGIRequestHandler
 
-REPO = os.environ.get("APP_REPO", "/workspace/repos/08-attendance-and-payroll")
-sys.path.insert(0, REPO)
-sys.path.insert(0, os.path.join(REPO, "api"))
+sys.path.insert(0, "/workspace/repos/14-online-exams")
+sys.path.insert(0, "/workspace/repos/14-online-exams/api")
 import index as adapter  # noqa: E402
 
 
@@ -19,9 +19,9 @@ class Quiet(WSGIRequestHandler):
         return
 
 
-srv = make_server("127.0.0.1", 5078, adapter.application, handler_class=Quiet)
+srv = make_server("127.0.0.1", 5077, adapter.application, handler_class=Quiet)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-BASE = "http://127.0.0.1:5078"
+BASE = "http://127.0.0.1:5077"
 results = []
 
 
@@ -39,8 +39,8 @@ class C:
         with self.op.open(BASE + path) as r:
             return r.status, r.read().decode()
 
-    def post(self, path, data=None):
-        req = urllib.request.Request(BASE + path, data=json.dumps(data or {}).encode(),
+    def post(self, path, data):
+        req = urllib.request.Request(BASE + path, data=json.dumps(data).encode(),
                                      headers={"Content-Type": "application/json"}, method="POST")
         with self.op.open(req) as r:
             return r.status, r.read().decode()
@@ -48,23 +48,28 @@ class C:
 
 a = C()
 st, page = a.get("/")
-ok("الصفحة بتفتح", st == 200 and "demo-bar" in page, st)
-ok("شريط التجربة فيه زرار إنهاء", "demo-end" in page)
+ok("الصفحة بتفتح", st == 200 and "PayTime" in page, st)
+ok("شريط التجربة ظاهر", "demo-bar" in page and "Demo" in page)
 st, who = a.get("/api/who")
-ok("الـ API بيرد", st == 200 and len(who) > 2, who[:100])
-st, lookups = a.get("/api/lookups")
-ok("بيانات العرض موجودة", st == 200 and len(lookups) > 10, lookups[:80])
+ok("الـ API بيرد", st == 200 and "name" in who, who[:120])
+st, home = a.get("/api/home?emp=1")
+ok("الصفحة الرئيسية فيها بيانات", st == 200 and len(home) > 50, home[:120])
+
+st, _ = a.post("/api/settings/save", {"company": "ISO-A", "rules": {}})
+ok("حفظ إعداد جوه النسخة", st == 200, st)
+st, settings_a = a.get("/api/settings")
+ok("التغيير ظاهر لصاحبه", "ISO-A" in settings_a, settings_a[:160])
 
 b = C()
-b.get("/api/who")
-files = [f for f in os.listdir("/tmp") if f.endswith(".db") and "-" in f and "template" not in f]
-ok("كل زائر له قاعدة لوحده", len(adapter._hubs) >= 2, sorted(adapter._hubs)[:2])
-ok("وملف قاعدة لكل زائر", len(files) >= 2, files[:3])
+st, settings_b = b.get("/api/settings")
+ok("الزائر التاني شايف البيانات الأصلية", "Northwind" in settings_b and "ISO-A" not in settings_b, settings_b[:160])
+st, page_b = b.get("/")
+ok("الزائر التاني بياخد صفحته", st == 200 and "demo-bar" in page_b)
 
-st, ended = a.post("/api/__demo/end")
-ok("إنهاء التجربة بيرد", st == 200 and "ended" in ended, ended[:60])
-after = [f for f in os.listdir("/tmp") if f.endswith(".db") and "-" in f and "template" not in f]
-ok("ملف الزائر اتمسح بعد الإنهاء", len(after) == len(files) - 1, "%d → %d" % (len(files), len(after)))
+st, ended = a.post("/api/__demo/end", {})
+ok("زرار إنهاء التجربة بيرد", st == 200 and "ended" in ended, ended[:80])
+st, settings_after = a.get("/api/settings")
+ok("بعد إنهاء التجربة البيانات رجعت لأصلها", "Northwind" in settings_after and "ISO-A" not in settings_after, settings_after[:120])
 
 st, css = a.get("/kit.css")
 ok("الملفات الثابتة بتتخدم", st == 200 and len(css) > 100, st)
