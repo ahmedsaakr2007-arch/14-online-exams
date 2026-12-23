@@ -78,6 +78,9 @@
   EH.gate = function (root) {
     K.clear(root); document.body.className = '';
     function pick(mode) {
+      if (["x", "a"].indexOf(mode) >= 0 && sessionStorage.getItem('eh_auth') !== '1') {
+        return EH.signin(root, function () { sessionStorage.setItem('eh_auth', '1'); pick(mode); });
+      }
       EH.get('who').then(function (w) {
         var u = mode === 's' ? w.students[0] : mode === 'x' ? w.examiners[0] : w.admins[0];
         localStorage.setItem('eh_u', u.id); localStorage.setItem('eh_mode', mode); EH.go(HOME[mode]);
@@ -93,8 +96,31 @@
         h('button', {class: 'face f1', type: 'button', onclick: function () { pick('s'); }}, K.icon('book', 30), h('h2', null, 'I am a student'), h('p', null, 'Take exams with a timer and question navigator, review results, join live quizzes.'), h('span', {class: 'go'}, 'Open my exams', K.icon('chevr', 16))),
         h('button', {class: 'face f2', type: 'button', onclick: function () { pick('x'); }}, K.icon('list', 30), h('h2', null, 'I am an examiner'), h('p', null, 'Question bank, exam builder, marking queue, item analysis, regrades and live quizzes.'), h('span', {class: 'go'}, 'Open the console', K.icon('chevr', 16))),
         h('button', {class: 'face f3', type: 'button', onclick: function () { pick('a'); }}, K.icon('chart', 30), h('h2', null, 'Administrator'), h('p', null, 'Dashboard, reports, people, activity log and settings.'), h('span', {class: 'go'}, 'Open the dashboard', K.icon('chevr', 16)))),
-      h('div', {class: 'tools'}, K.langPicker(), K.themeButton()))));
+      h('div', {class: 'tools'}, K.langPicker(), K.themeButton()),
+      h('p', {class: 'demo-line', style: {margin: '14px 0 0', fontSize: '13px', color: 'var(--muted)'}}, 'Demo account: demo \u00b7 demo1234'))));
     if (window.I18N) I18N.apply();
+  };
+
+  /* ------------------------------------------------------- demo sign-in */
+  EH.signin = function (root, onOk) {
+    var T = (EH.T || function (x) { return x; }), user = 'demo', pass = '', msg = h('div', {class: 'res', hidden: true});
+    function submit() {
+      K.api('signin', {user: user, pass: pass}).then(function () { onOk(); }).catch(function (e) {
+        msg.hidden = false; msg.textContent = (e && e.message) || 'Wrong username or password.';
+      });
+    }
+    var userIn = h('input', {class: 'input', value: user, 'aria-label': 'Username', oninput: function (e) { user = e.target.value; }});
+    var passIn = h('input', {class: 'input', type: 'password', 'aria-label': 'Password', oninput: function (e) { pass = e.target.value; }, onkeydown: function (e) { if (e.key === 'Enter') submit(); }});
+    K.clear(root);
+    root.appendChild(h('div', {class: 'gate'}, h('div', {class: 'gate-in', style: {maxWidth: '420px'}},
+      h('div', {class: 'brand'}, 'ExamHall'),
+      h('h1', {style: {fontSize: '28px'}}, T('Sign in')),
+      h('div', {class: 'stack'}, K.field(T('Username'), userIn), K.field(T('Password'), passIn),
+        h('button', {class: 'btn primary', type: 'button', onclick: submit}, T('Sign in')), msg),
+      h('p', {style: {margin: '14px 0 0', fontSize: '13px', color: 'var(--muted)'}}, 'Demo account: demo \u00b7 demo1234'),
+      h('div', {class: 'row', style: {marginTop: '14px'}}, h('a', {class: 'btn ghost', href: '#/gate'}, T('Back'))))));
+    if (window.I18N) I18N.apply();
+    passIn.focus();
   };
 
   /* ------------------------------------------------ shell */

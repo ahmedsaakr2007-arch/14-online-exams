@@ -39,8 +39,21 @@ def build_routes(hub: ExamHallHub) -> dict[str, Route]:
             return fn(q, b)
         return inner
 
+    def signin(q: dict, b: dict) -> Any:
+
+        """The demo account the listing hands out. Nothing changes here."""
+
+        hub.need(str(b.get("user", "")).strip().lower() == "demo" and str(b.get("pass", "")) == "demo1234",
+
+                 "Wrong username or password.")
+
+        return {"ok": True}
+
+
     routes: dict[str, Route] = {
         "/api/who": lambda q, b: hub.who(),
+
+        "/api/signin": signin,
         "/api/lookups": lambda q, b: hub.lookups(),
         "/api/search": lambda q, b: hub.search(me(q, b), q.get("q", "")),
         "/api/notifications": lambda q, b: hub.notifications(me(q, b)),
