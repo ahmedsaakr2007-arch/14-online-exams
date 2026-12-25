@@ -1,6 +1,17 @@
 /* ExamHall web app, last part: the router for the gate, the driver app and the operator console. */
 (function () {
   'use strict';
+  function foot(mount) {
+    var f = document.createElement('footer');
+    f.className = 'appfoot no-print';
+    var a = document.createElement('a');
+    a.href = '/';
+    a.textContent = 'ExamHall';
+    f.appendChild(a);
+    f.appendChild(document.createTextNode(' \u00B7 ' + new Date().getFullYear()));
+    mount.appendChild(f);
+  }
+
   var EH = window.EH, shellMode = '', timer = 0;
   function root() { return document.getElementById('root'); }
   function parts() { return (location.hash || '').replace(/^#\/?/, '').split('/'); }
@@ -17,7 +28,7 @@
     K.clear(mount); mount.classList.remove('enter'); void mount.offsetWidth; mount.classList.add('enter');
     var table = EH[mode.toUpperCase()], dflt = {s: 'home', x: 'console', a: 'dashboard'}[mode], name = p[1] || dflt;
     var fn = table[name] || table[dflt];
-    EH.lookups().then(function () { try { fn(mount); } catch (e) { K.fail(e); } if (window.I18N) I18N.apply(); }).catch(K.fail);
+    EH.lookups().then(function () { try { fn(mount); } catch (e) { K.fail(e); } foot(mount); if (window.I18N) I18N.apply(); }).catch(K.fail);
     var cur = table[name] ? name : dflt;
     EH.mark(cur);
     window.scrollTo(0, 0);
