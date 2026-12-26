@@ -13,11 +13,13 @@ import hmac
 import json
 import os
 import secrets
+import sqlite3
 import shutil
 import sys
 import threading
 import time
 from urllib.parse import parse_qs
+import urllib.request
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE not in sys.path:
@@ -90,19 +92,85 @@ def _allow_write(environ) -> bool:
         return True
 
 
+DEMO_PACK_URL = os.environ.get(
+    "DEMO_PACK_URL",
+    "https://ahmedsaakr2007-arch.github.io/landing-samples/demo-data/examhall.db",
+)
+
+_pack_state = {"from_fallback": False, "retried": False, "attempted": False,
+               "ok": False, "error": ""}
+
+
+def _fetch_pack(path: str) -> bool:
+    """Copy the shared demo-data pack to `path`. True when it landed and looks like SQLite.
+
+    One file at one URL, refreshed by committing it once, so a data refresh is one deploy
+    instead of a rebuild of every app. Any problem with the download (no network, a 404, a
+    truncated body) returns False and the caller falls back to the copy shipped in the repo,
+    so a broken pack can never leave the demo with no data.
+    """
+    if not DEMO_PACK_URL:
+        return False
+    tmp = path + ".download"
+    try:
+        req = urllib.request.Request(DEMO_PACK_URL, headers={"User-Agent": "examhall-demo"})
+        with urllib.request.urlopen(req, timeout=8) as r, open(tmp, "wb") as f:
+            shutil.copyfileobj(r, f)
+        with open(tmp, "rb") as f:
+            if f.read(15) != b"SQLite format 3":
+                os.remove(tmp)
+                _pack_state.update(attempted=True, ok=False, error="not sqlite")
+                return False
+        os.replace(tmp, path)
+        _pack_state.update(attempted=True, ok=True, error="")
+        return True
+    except Exception as exc:  # noqa: BLE001 - a pack failure must never break the demo
+        _pack_state.update(attempted=True, ok=False, error=f"{type(exc).__name__}: {exc}")
+        print(f"demo pack fetch failed: {type(exc).__name__}: {exc}", flush=True)
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        return False
+
+
+def _refresh_pack(path: str) -> None:
+    """One background retry, for a template that was built from the fallback copy."""
+    try:
+        if not _fetch_pack(path):
+            return
+        with _lock:
+            _template["path"] = path
+            _pack_state["from_fallback"] = False
+            stale = list(_hubs)
+        for vid in stale:
+            try:
+                _forget(vid)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 def _template_db() -> str:
     """One seeded database, built once per instance and copied per visitor."""
     with _lock:
         path = _template.get("path")
         if path and os.path.exists(path):
+            if _pack_state["from_fallback"] and not _pack_state["retried"]:
+                _pack_state["retried"] = True
+                threading.Thread(target=_refresh_pack, args=(path,), daemon=True).start()
             return path
         path = os.path.join(TMP, "examhall-template.db")
         shipped = os.path.join(BASE, "data", "demo-template.db")
         if not os.path.exists(path):
-            if os.path.exists(shipped):
-                shutil.copyfile(shipped, path)
-            else:
-                seed(path)
+            if not _fetch_pack(path):
+                _pack_state["from_fallback"] = True
+                if os.path.exists(shipped):
+                    shutil.copyfile(shipped, path)
+                else:
+                    seed(path)
         _template["path"] = path
         return path
 
@@ -235,6 +303,14 @@ def application(environ, start_response):
         except Exception as exc:  # a broken instance must answer, not hang
             return _json_out(start_response, "500 Internal Server Error", {"error": str(exc)})
         handler = routes.get(path)
+        if handler is None and path == "/api/__pack":
+            def handler(q, b):  # noqa: ANN001 - diagnostic: which data pack this instance used
+                try:
+                    with sqlite3.connect(_template_db()) as con:
+                        row = con.execute("SELECT value FROM settings WHERE key = 'demo_pack'").fetchone()
+                except Exception as exc:  # noqa: BLE001
+                    return {"pack": None, "error": str(exc)}
+                return {"pack": row[0] if row else None}
         if handler is None:
             return _json_out(start_response, "404 Not Found", {"error": "Unknown action"})
         query = {k: v[0] for k, v in (environ.get("demo.params") or {}).items()}
