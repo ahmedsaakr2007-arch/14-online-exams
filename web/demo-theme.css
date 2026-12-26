@@ -14,3 +14,8 @@
   --bar-muted: #5A6069;
 }
 .gate { background: var(--page-bg) !important; color: var(--ink); }
+/* The white page base needs the gate's own white text turned back into ink, or the
+   headline and the brand disappear into the background. */
+.gate h1, .gate .brand, .gate .tools .icon-btn { color: var(--ink); }
+.gate h1 em { color: #46178F; }
+.gate .lead { color: var(--muted); }
